@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Family Trip to Hokkaido 2026</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'snow-white': '#F0FFFF',
+                        'ice-blue': '#B3E5FC',
+                        'light-snow-blue': '#E5F3F7',
+                        'deep-sea-blue': '#01579B',
+                        'accent-yellow': '#FFD54F',
+                        'soft-gray': '#F5F5F5',
+                        'jpy-purple': '#7D84FF' 
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+        body { background-color: #E5F3F7; -webkit-tap-highlight-color: transparent; font-family: 'Noto Sans TC', sans-serif; color: #334155; }
+        .app-container { max-width: 480px; margin: 0 auto; min-height: 100vh; background-color: #ffffff; box-shadow: 0 0 30px rgba(0, 0, 0, 0.05); position: relative; padding-bottom: 90px; }
+        .header-bg { background-color: #ffffff; padding: 0; position: relative; overflow: hidden; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15); border-bottom-left-radius: 35px; border-bottom-right-radius: 35px; z-index: 10; padding-bottom: 0px; }
+        .header-image-container { width: 100%; height: 250px; overflow: hidden; background-color: transparent; border-bottom-left-radius: 35px; border-bottom-right-radius: 35px; }
+        .header-image-container img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .snow-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><circle cx="50" cy="50" r="1" fill="%23fff" opacity="0.8"/><circle cx="20" cy="80" r="0.5" fill="%23fff" opacity="0.6"/><circle cx="70" cy="30" r="1.5" fill="%23fff" opacity="0.9"/></svg>'); background-size: 100px 100px; opacity: 0.7; animation: snowfall 10s linear infinite; z-index: 5; }
+        @keyframes snowfall { to { background-position: 100px 100px; } }
+        
+        .side-tab-bar { position: absolute; bottom: 45px; right: 16px; z-index: 30; display: flex; flex-direction: row; gap: 8px; }
+        .tab-button { width: 50px; height: 50px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15); transition: all 0.2s ease; }
+        .tab-button span { font-size: 10px; font-weight: bold; margin-top: 2px; }
+        .tab-button.active { background-color: #01579B; color: #ffffff; transform: scale(1.05); }
+        .tab-button:not(.active) { background-color: #ffffff; color: #B3E5FC; }
+        .card-shadow { box-shadow: 0 4px 20px rgba(179, 229, 252, 0.3); transition: transform 0.2s ease; }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .date-selector-sticky { background-color: #ffffff; border-bottom: 1px solid #f0f0f0; z-index: 20; top: 0; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="app" class="app-container">
+    <button @click="saveToCloud" class="fixed top-4 right-4 bg-red-600/90 text-white w-12 h-12 rounded-full shadow-2xl z-[100] active:scale-90 transition-all flex items-center justify-center border-2 border-white">
+        <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
+    </button>
+
+    <div class="header-bg relative">
+        <div class="header-image-container"><img src="https://images.unsplash.com/photo-1548032885-b5e327b3327a?auto=format&fit=crop&q=80&w=1000" alt="Hokkaido"></div>
+        <div class="snow-layer"></div> 
+        <div class="side-tab-bar">
+            <button @click="currentTab = 'itinerary'" :class="{'active': currentTab === 'itinerary'}" class="tab-button"><i class="fa-solid fa-map-location-dot"></i><span>行程</span></button>
+            <button @click="currentTab = 'info'" :class="{'active': currentTab === 'info'}" class="tab-button"><i class="fa-solid fa-circle-info"></i><span>資訊</span></button>
+            <button @click="currentTab = 'shopping'" :class="{'active': currentTab === 'shopping'}" class="tab-button"><i class="fa-solid fa-basket-shopping"></i><span>購物</span></button>
+            <button @click="currentTab = 'expenses'" :class="{'active': currentTab === 'expenses'}" class="tab-button"><i class="fa-solid fa-coins"></i><span>花費</span></button>
+        </div>
+    </div>
+
+    <main class="p-4 app-main">
+        <div v-if="currentTab === 'itinerary'" class="animate-fade-in">
+            <div class="flex overflow-x-auto hide-scrollbar space-x-3 pb-4 mb-2 sticky date-selector-sticky pt-1">
+                <div v-for="(day, index) in dates" :key="index" @click="selectedDateIndex = index"
+                     class="snap-center flex-shrink-0 w-[58px] h-[68px] rounded-xl flex flex-col items-center justify-center border-2 transition-all shadow-sm"
+                     :class="selectedDateIndex === index ? 'bg-deep-sea-blue text-white border-deep-sea-blue' : 'bg-white text-slate-400 border-white'">
+                    <span class="text-sm font-bold uppercase">{{ day.weekday }}</span> 
+                    <span class="text-xs">{{ day.date }}</span> 
+                </div>
+            </div>
+            <div class="space-y-4">
+                <div v-for="(item, idx) in itineraryData[selectedDateIndex]" :key="item.id" class="bg-white rounded-3xl p-5 card-shadow flex items-start border border-ice-blue/50 relative">
+                    <div class="flex-1">
+                        <h3 class="text-lg font-bold text-slate-800">{{ item.name }}</h3>
+                        <p class="text-sm text-slate-500 mt-1">{{ item.startTime }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div v-if="currentTab === 'info'" class="space-y-5 animate-fade-in">
+            <div class="bg-gradient-to-r from-deep-sea-blue to-cyan-700 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden">
+                <div class="flex justify-between items-center mb-4 relative z-10">
+                    <h3 class="font-bold text-lg flex items-center"><i class="fa-solid fa-calculator mr-2"></i> 匯率換算</h3>
+                    <button @click="showRateEditModal = true" class="p-2 bg-white/20 rounded-full hover:bg-white/30 active:scale-90 transition-transform"><i class="fa-solid fa-pencil text-xs"></i></button>
+                </div>
+                <div class="flex items-center justify-between space-x-3 relative z-10">
+                    <div class="flex-1 text-center">
+                        <label class="text-[10px] text-cyan-200 block mb-1 uppercase tracking-wider font-bold tracking-widest">{{ rateDirection ? '日幣 (JPY)' : '台幣 (TWD)' }}</label>
+                        <input type="number" v-model="currencyInput" @input="calculateCurrency" class="w-full bg-white/20 border border-white/30 rounded-xl px-2 py-2 text-white font-bold text-lg outline-none" placeholder="輸入">
+                    </div>
+                    <button @click="toggleRateDirection" class="p-1 mt-5 active:rotate-180 transition-transform">
+                        <i class="fa-solid fa-arrow-right-arrow-left text-cyan-300 opacity-80"></i>
+                    </button>
+                    <div class="flex-1 text-center">
+                        <label class="text-[10px] text-cyan-200 block mb-1 uppercase tracking-wider font-bold tracking-widest">{{ rateDirection ? '台幣 (TWD)' : '日幣 (JPY)' }}</label>
+                        <div class="w-full bg-white/10 rounded-xl px-2 py-2 text-white font-bold text-lg border border-transparent shadow-inner rounded-xl">$ {{ currencyResult }}</div>
+                    </div>
+                </div>
+                <div class="text-[9px] text-cyan-300/60 mt-4 text-right pr-1 relative z-10">匯率基準: {{ currentRate }}</div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-5 card-shadow">
+                <h3 class="font-bold border-b pb-2 mb-3 flex justify-between items-center text-slate-800">
+                    <span><i class="fa-solid fa-plane text-blue-500 mr-2"></i> 航班資訊</span>
+                    <button @click="showFlightEditModal = true" class="text-xs text-blue-500 font-bold active:scale-95 transition-all tracking-wider font-bold"><i class="fa-solid fa-pencil mr-1 text-[8px]"></i>修改/新增</button>
+                </h3>
+                <div class="space-y-4">
+                    <div v-for="(f, i) in flights" :key="i" :class="f.from === 'TPE' ? 'bg-blue-50 border-blue-100' : 'bg-orange-50 border-orange-100'" class="rounded-xl p-3 border group shadow-sm">
+                        <div class="flex justify-between text-sm font-bold text-deep-sea-blue mb-1">
+                            <span>{{ f.fromName }} (T{{f.depTerminal}})</span><i class="fa-solid fa-plane text-xs opacity-40 self-center mx-1"></i><span>{{ f.toName }} (T{{f.arrTerminal}})</span>
+                        </div>
+                        <div class="text-[10px] text-slate-400 text-center mb-1 uppercase tracking-wide">{{ f.airline }} - {{ f.code }}</div>
+                        <div class="flex justify-between text-xs text-slate-500 font-medium font-mono">
+                            <span>起飛：{{ f.depTime }}</span><span>抵達：{{ f.arrTime }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-5 card-shadow">
+                <h3 class="font-bold border-b pb-3 mb-3 flex justify-between items-center text-slate-800">
+                    <span><i class="fa-solid fa-hotel text-indigo-500 mr-2"></i> 住宿資訊</span>
+                    <button @click="showHotelEditModal = true" class="text-xs text-indigo-500 font-bold active:scale-95 transition-all tracking-wider font-bold"><i class="fa-solid fa-pencil mr-1 text-[8px]"></i>修改/新增</button>
+                </h3>
+                <ul class="space-y-5 mt-3">
+                    <li v-for="(h, i) in hotels" :key="i" class="border-b last:border-0 pb-4">
+                        <div class="flex justify-between items-start group">
+                            <div class="flex-1">
+                                <span class="font-bold block text-slate-700 text-lg leading-tight mb-1">{{ h.name }}</span>
+                                <div class="flex flex-col">
+                                    <div class="flex space-x-2 items-center">
+                                        <span class="text-xs text-slate-400 font-medium">{{ formatDateDisplay(h.checkInDate, h.checkOutDate) }}</span>
+                                        <span class="text-indigo-500 text-[10px] font-extrabold bg-indigo-50 px-2 py-0.5 rounded-full font-bold uppercase tracking-tight">{{ calculateNights(h.checkInDate, h.checkOutDate) }} 晚</span>
+                                    </div>
+                                    <div v-if="h.checkInTime || h.checkOutTime" class="flex space-x-3 mt-1 text-[12px] text-slate-500 font-medium tracking-tight">
+                                        <span v-if="h.checkInTime">入住: {{ h.checkInTime }}</span>
+                                        <span v-if="h.checkOutTime">退房: {{ h.checkOutTime }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <button @click="openMapLink(h.name, h.mapUrl)" class="w-8 h-8 rounded-full bg-indigo-50 text-indigo-500 flex items-center justify-center shadow-sm active:scale-90 transition-all">
+                                <i class="fa-solid fa-location-dot text-xs"></i>
+                            </button>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="bg-red-50 rounded-3xl p-6 border border-red-100 shadow-sm animate-fade-in">
+                <h3 class="font-bold text-red-800 mb-4 flex items-center tracking-wide font-bold uppercase"><i class="fa-solid fa-kit-medical mr-2 text-xl"></i> 日本緊急求助</h3>
+                <div class="grid grid-cols-2 gap-4 text-center font-bold tracking-widest">
+                    <a href="tel:110" class="bg-white py-4 rounded-2xl border border-red-100 text-red-600 shadow-sm active:bg-red-600 active:text-white transition-all flex items-center justify-center font-bold tracking-widest active:scale-95 transition-transform">
+                        <i class="fa-solid fa-user-shield mr-2"></i>警察 110
+                    </a>
+                    <a href="tel:119" class="bg-white py-4 rounded-2xl border border-red-100 text-red-600 shadow-sm active:bg-red-600 active:text-white transition-all flex items-center justify-center font-bold tracking-widest active:scale-95 transition-transform">
+                        <i class="fa-solid fa-truck-medical mr-2"></i>救護 119
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div v-if="currentTab === 'shopping'" class="animate-fade-in grid grid-cols-2 gap-4">
+            <div v-for="(item, idx) in shoppingList" :key="idx" class="bg-white rounded-2xl p-3 card-shadow relative group">
+                <div class="aspect-square bg-slate-50 rounded-xl mb-3 overflow-hidden border relative">
+                    <img v-if="item.image" :src="item.image" class="w-full h-full object-cover">
+                    <div v-else class="w-full h-full flex items-center justify-center text-slate-300 text-3xl"><i class="fa-solid fa-bag-shopping opacity-20"></i></div>
+                    <button @click="shoppingList.splice(idx,1)" class="absolute top-2 right-2 bg-black/50 text-white rounded-full w-6 h-6 flex items-center justify-center active:scale-90 transition-transform">×</button>
+                </div>
+                <p class="font-bold text-sm text-slate-800 truncate px-1 text-center font-bold">{{ item.name }}</p>
+            </div>
+            <div v-if="!shoppingList.length" class="col-span-2 text-center py-20 text-slate-300">
+                <i class="fa-solid fa-basket-shopping text-5xl mb-4 block opacity-40"></i>
+                <p class="font-bold text-lg text-slate-400">購物清單空白</p>
+                <p class="text-xs text-slate-400">請點擊右下角新增</p>
+            </div>
+        </div>
+    </main>
+
+    <button v-if="currentTab === 'shopping'" @click="showShopModal = true" class="fixed bottom-6 right-6 w-14 h-14 bg-accent-yellow rounded-full shadow-lg flex items-center justify-center active:scale-90 transition-all z-40 active:ring active:ring-accent-yellow/20">
+        <i class="fa-solid fa-plus text-deep-sea-blue text-2xl font-bold"></i>
+    </button>
+
+    <div v-if="showRateEditModal" class="fixed inset-0 bg-black/40 z-[110] flex items-center justify-center p-6 backdrop-blur-sm animate-fade-in">
+        <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl overflow-hidden ring-4 ring-white">
+            <h3 class="font-bold text-center text-xl text-slate-700 mb-6 tracking-wide decoration-jpy-purple/30">修改匯率設定</h3>
+            <div class="bg-snow-white border border-ice-blue rounded-3xl p-4 flex items-center justify-between mb-4 shadow-sm group">
+                <span class="font-bold text-slate-600 text-lg tracking-tight">換算方向</span>
+                <button @click="toggleRateDirection" class="bg-jpy-purple text-white px-5 py-2 rounded-full font-bold text-sm shadow-md active:scale-95 transition-transform flex items-center shadow-indigo-200">
+                    {{ rateDirection ? 'JPY ➔ TWD' : 'TWD ➔ JPY' }}
+                </button>
+            </div>
+            <div class="mb-4 text-center">
+                <label class="text-[11px] text-slate-400 block mb-2 uppercase tracking-widest font-bold font-bold">今日自定義利率基準</label>
+                <div class="bg-slate-50 rounded-2xl p-6 shadow-inner group transition-all group focus-within:bg-indigo-50/20 ring-1 ring-slate-100">
+                    <input type="number" step="0.001" v-model="currentRate" @input="calculateCurrency" class="w-full bg-transparent text-center font-bold text-6xl text-deep-sea-blue outline-none border-none tracking-tight">
+                </div>
+            </div>
+            <p class="text-[11px] text-slate-400 text-center mb-8 font-medium">
+                ⚠️ 當前設定方向：{{ rateDirection ? '日對台 (金額 * 利率)' : '台對日 (金額 * 利率)' }}
+            </p>
+            <button @click="showRateEditModal = false" class="w-full py-5 bg-[#01579B] text-white rounded-2xl font-bold text-xl shadow-lg active:scale-95 transition-all active:bg-blue-900 shadow-blue-200 font-bold uppercase tracking-wider">完成設定</button>
+        </div>
+    </div>
+
+    <div v-if="showFlightEditModal" class="fixed inset-0 bg-black/40 z-[110] flex items-center justify-center p-6 backdrop-blur-sm animate-fade-in">
+        <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl overflow-y-auto max-h-[85vh]">
+            <h3 class="font-bold text-center mb-5 text-slate-800 tracking-wider font-bold">航班 修改/新增</h3>
+            <div v-for="(f, i) in flights" :key="i" class="p-4 bg-slate-50 border border-slate-200 rounded-2xl mb-5 relative shadow-sm ring-1 ring-slate-100">
+                <button @click="flights.splice(i,1)" class="absolute top-3 right-3 text-red-500 text-lg active:scale-90 font-bold transition-all">×</button>
+                <div class="space-y-4 pt-4">
+                    <input v-model="f.airline" class="w-full p-2.5 text-xs border rounded-xl outline-none focus:ring-1 focus:ring-blue-300 bg-white" placeholder="航空公司">
+                    <div class="grid grid-cols-3 gap-2">
+                        <input v-model="f.fromName" class="p-2 text-xs border rounded-lg" placeholder="出發">
+                        <input v-model="f.from" class="p-2 text-xs border rounded-lg uppercase" placeholder="機碼">
+                        <input v-model="f.depTerminal" class="p-2 text-xs border rounded-lg" placeholder="航廈">
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 border-t pt-3 border-slate-200">
+                        <input v-model="f.toName" class="p-2 text-xs border rounded-lg" placeholder="抵達">
+                        <input v-model="f.to" class="p-2 text-xs border rounded-lg uppercase" placeholder="機碼">
+                        <input v-model="f.arrTerminal" class="p-2 text-xs border rounded-lg" placeholder="航廈">
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 border-t pt-3 border-slate-200">
+                        <input v-model="f.code" class="p-2 text-xs border rounded-lg font-bold font-bold" placeholder="編號">
+                        <input v-model="f.depTime" class="p-2 text-xs border rounded-lg text-center" placeholder="起飛">
+                        <input v-model="f.arrTime" class="p-2 text-xs border rounded-lg text-center" placeholder="抵達">
+                    </div>
+                </div>
+            </div>
+            <button @click="flights.push({})" class="w-full py-4 bg-slate-100 font-bold text-slate-500 mb-3 border-2 border-dashed border-slate-200 rounded-2xl active:bg-slate-200 transition-all font-bold">+ 新增航班紀錄</button>
+            <button @click="showFlightEditModal = false" class="w-full py-3 bg-deep-sea-blue text-white rounded-xl font-bold active:scale-[0.98] transition-all font-bold">儲存並關閉</button>
+        </div>
+    </div>
+
+    <div v-if="showHotelEditModal" class="fixed inset-0 bg-black/40 z-[110] flex items-center justify-center p-6 backdrop-blur-sm animate-fade-in">
+        <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl overflow-y-auto max-h-[85vh]">
+            <h3 class="font-bold text-center mb-5 text-slate-800 tracking-wider font-bold">住宿 修改/新增</h3>
+            <div v-for="(h, i) in hotels" :key="i" class="p-4 bg-slate-50 border border-slate-200 rounded-2xl mb-4 relative shadow-sm ring-1 ring-slate-100">
+                <button @click="hotels.splice(i,1)" class="absolute top-3 right-3 text-red-500 text-lg active:scale-90 font-bold transition-all">×</button>
+                <div class="space-y-3 pt-2">
+                    <input v-model="h.name" class="w-full p-2 text-xs border rounded-lg outline-none font-bold bg-white" placeholder="飯店名稱">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="date" v-model="h.checkInDate" class="p-2 text-[10px] border rounded-lg">
+                        <input type="date" v-model="h.checkOutDate" class="p-2 text-[10px] border rounded-lg">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input v-model="h.checkInTime" class="p-2 text-[10px] border rounded-lg" placeholder="入住時間">
+                        <input v-model="h.checkOutTime" class="p-2 text-[10px] border rounded-lg" placeholder="退房時間">
+                    </div>
+                    <input v-model="h.mapUrl" class="w-full p-2 text-[10px] border rounded-lg outline-none" placeholder="地圖連結網址">
+                </div>
+            </div>
+            <button @click="hotels.push({})" class="w-full py-4 bg-slate-100 font-bold text-slate-500 mb-3 border-2 border-dashed border-slate-200 rounded-2xl active:bg-slate-200 transition-all font-bold">+ 新增住宿地點</button>
+            <button @click="showHotelEditModal = false" class="w-full py-3 bg-deep-sea-blue text-white rounded-xl font-bold active:scale-[0.98] transition-all font-bold tracking-wider underline underline-offset-4">儲存並關閉</button>
+        </div>
+    </div>
+
+    <div v-if="showShopModal" class="fixed inset-0 bg-black/40 z-[110] flex items-center justify-center p-6 backdrop-blur-sm animate-fade-in">
+        <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl overflow-hidden font-bold">
+            <h3 class="font-bold text-lg mb-5 text-center text-slate-800 tracking-wider">新增購物計畫</h3>
+            <input v-model="shopForm.name" placeholder="商品名稱" class="w-full bg-slate-50 p-4 rounded-xl border outline-none mb-4 font-bold tracking-widest bg-slate-100/30">
+            <div @click="$refs.shopInput.click()" class="h-32 bg-slate-50 rounded-xl flex items-center justify-center cursor-pointer border-2 border-dashed relative overflow-hidden group hover:bg-slate-100 transition-all">
+                <img v-if="shopForm.image" :src="shopForm.image" class="h-full object-contain">
+                <div v-else class="text-slate-400 text-xs text-center group-hover:text-deep-sea-blue transition-colors font-bold">
+                    <i class="fa-solid fa-camera text-2xl mb-1 block"></i>相冊選取 ( iOS / 相機預覽 )
+                </div>
+                <input type="file" ref="shopInput" class="hidden" accept="image/*" @change="uploadImg">
+            </div>
+            <div class="flex space-x-3 mt-6">
+                <button @click="showShopModal = false" class="flex-1 py-4 bg-slate-100 rounded-xl font-bold active:bg-slate-200 font-bold">取消</button>
+                <button @click="saveShop" class="flex-1 py-4 bg-deep-sea-blue text-white rounded-xl font-bold active:scale-95 transition-all font-bold tracking-wider">確認儲存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const { createApp, ref, onMounted, watch } = Vue
+createApp({
+    setup() {
+        // --- 設定資訊 ---
+        const GITHUB_OWNER = "bio990212";
+        const GITHUB_REPO = "hokkaido-planner";
+
+        const currentTab = ref('info'), selectedDateIndex = ref(0);
+        const rateDirection = ref(true); // true: JPY兌TWD, false: TWD兌JPY
+        const currentRate = ref(0.215);
+        const currencyInput = ref(50000), currencyResult = ref(0);
+        const showShopModal = ref(false), showRateEditModal = ref(false), showHotelEditModal = ref(false), showFlightEditModal = ref(false);
+        const shoppingList = ref([]), shopForm = ref({name:'',image:null});
+
+        const dates = ref([{date:'12/30',weekday:'二'},{date:'12/31',weekday:'三'}]);
+        const hotels = ref([{name:'札幌飯店範例',checkInDate:'2025-12-30',checkOutDate:'2025-12-31',checkInTime:'15:00',checkOutTime:'11:00',mapUrl:''}]);
+        const flights = ref([{airline:'華航',fromName:'桃園',from:'TPE',depTerminal:'2',toName:'新千歲',to:'CTS',arrTerminal:'1',code:'CI0130',depTime:'12:30',arrTime:'17:20'}]);
+        const itineraryData = ref([[{id:1,name:'領取行李與入關手續',startTime:'17:20'}],[]]);
+
+        const calculateCurrency = () => {
+            if(!currencyInput.value || !currentRate.value || currentRate.value === 0) { currencyResult.value = 0; return; }
+            // 修正計算公式
+            if(rateDirection.value) {
+                // 日換台方向
+                currencyResult.value = Math.round(currencyInput.value * currentRate.value);
+            } else {
+                // 台換日方向 (修正為 金額 * 切換後的利率)
+                currencyResult.value = Math.round(currencyInput.value * currentRate.value);
+            }
+        };
+
+        // 即時監控與計算聯動
+        watch([currentRate, rateDirection, currencyInput], () => calculateCurrency());
+        
+        const toggleRateDirection = () => { 
+            // 點擊切換時，帶入倒數匯率基準
+            if (currentRate.value && currentRate.value !== 0) {
+                currentRate.value = parseFloat((1 / currentRate.value).toFixed(3));
+            }
+            rateDirection.value = !rateDirection.value; 
+        };
+
+        const formatDateDisplay = (s, e) => (s && e) ? `${s.substring(5).replace('-','/')} - ${e.substring(5).replace('-','/')}` : '日期未定';
+        const calculateNights = (s, e) => (s && e) ? Math.max(0, Math.ceil((new Date(e) - new Date(s)) / 86400000)) : 0;
+        
+        const openMapLink = (name, url) => {
+            if(url) { window.open(url, '_blank'); } else {
+                const query = encodeURIComponent(name);
+                window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank');
+            }
+        };
+
+        const uploadImg = (e) => { 
+            const f=e.target.files[0]; 
+            if(f){ const r=new FileReader(); r.onload=(ev)=>shopForm.value.image=ev.target.result; r.readAsDataURL(f); } 
+        };
+        const saveShop = () => { if(shopForm.value.name){ shoppingList.value.push({...shopForm.value}); shopForm.value={name:'',image:null}; showShopModal.value=false; } };
+
+        // 同步腳本完整版
+        const saveToCloud = async () => {
+            if (!confirm("同步修改到 GitHub？")) return;
+            let token = localStorage.getItem('github_token');
+            if (!token) {
+                token = prompt("請輸入 GitHub Token：");
+                if (!token) return;
+                localStorage.setItem('github_token', token);
+            }
+            try {
+                const res = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/index.html`, {
+                    headers: { "Authorization": `token ${token}` }
+                });
+                const data = await res.json();
+                let fullHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+                const base64Content = btoa(unescape(encodeURIComponent(fullHtml)));
+                await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/index.html`, {
+                    method: "PUT",
+                    headers: { "Authorization": `token ${token}`, "Content-Type": "application/json" },
+                    body: JSON.stringify({ message: "雲端自動同步", content: base64Content, sha: data.sha })
+                });
+                alert("✅ 同步成功！");
+            } catch (err) { alert("❌ 同步失敗"); }
+        };
+
+        onMounted(() => calculateCurrency());
+        return { 
+            currentTab, dates, selectedDateIndex, hotels, flights, itineraryData, shoppingList, currencyInput, currencyResult, currentRate, rateDirection, showShopModal, showRateEditModal, showHotelEditModal, showFlightEditModal, shopForm, calculateCurrency, toggleRateDirection, calculateNights, formatDateDisplay, uploadImg, saveShop, openMapLink, saveToCloud
+        };
+    }
+}).mount('#app')
+</script>
+</body>
+</html>
